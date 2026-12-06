@@ -25,6 +25,11 @@ jobs:
               uses: actions/setup-node@v3
               with:
                   node-version: ${{ matrix.nodejs-version }}
+            - name: Cache Node.js modules
+              uses: actions/cache@v3
+              with:
+                path: ~/.npm
+                key: ${{ runner.os }}-node-${{ matrix.nodejs-version }}-${{ hashFiles('**/package-lock.json') }}      
             - name: Install dependencies
               run: npm install
             - name: Run unit tests
@@ -37,6 +42,11 @@ jobs:
         - uses: actions/setup-node@v4
           with:
             node-version: ${{ matrix.nodejs-version }}
+        - name: Cache Node.js modules
+          uses: actions/cache@v4
+          with:
+             path: node_modules
+             key: ${{ runner.os }}-node-${{ matrix.nodejs-version }}-${{ hashFiles('**/package-lock.json') }}     
         - run: npm install
         - continue-on-error: true
           run: npm run coverage
