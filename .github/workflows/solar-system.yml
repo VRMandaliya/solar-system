@@ -96,5 +96,4 @@ jobs:
           context: .
           file: ./Dockerfile    
           push: true
-          tags: ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest       
-            
+          tags: ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
