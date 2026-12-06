@@ -76,12 +76,15 @@ jobs:
       - name: Docker image testing
         run: |
              docker images
-             docker run --name test-container -d  \  
+             docker run --name solar -d  \
               -p 3000:3000 \
               -e MONGO_URI=${{ env.MONGO_URI }} \
               -e MONGO_USERNAME=${{ env.MONGO_USERNAME }} \
               -e MONGO_PASSWORD=${{ env.MONGO_PASSWORD }} \
               ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
+             sleep 10
+             docker ps -a
+             docker logs solar 
              wget -q -o /dev/null http://localhost:3000/love | grep live
 
                
