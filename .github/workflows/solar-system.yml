@@ -11,7 +11,7 @@ env:
     MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
     CONTAINER_REGISTRY: docker.io
     DOCKER_USERNAME: vimanda
-    IMAGE_NAME: github-actions-nginx
+    IMAGE_NAME: github-actions-solar-system
 
 jobs:
     unit-testing:
