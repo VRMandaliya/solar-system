@@ -5,18 +5,43 @@ on:
         branches:
             - main
             - 'feature/*'    
+env:
+    MONGO_URI: ‘mongodb+srv://supercluster.d83jj.mongodb.net/superData'
+    MONGO_USERNAME: superuser
+    MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
+
 jobs:
     unit-testing:
-        runs-on: ubuntu-latest
-        name: Unit Tests
+        strategy:
+            matrix:
+                nodejs-version: [18,20]
+                os: [ubuntu-latest, macos-latest]
+        runs-on: ${{ matrix.os }}
+        name: Unit Tests with Node.js ${{ matrix.nodejs-version }} on ${{ matrix.os }}
         steps:
             - name: Checkout code
               uses: actions/checkout@v3
-            - name: Set up Node.js
+            - name: Set up Node.js - ${{ matrix.nodejs-version }}
               uses: actions/setup-node@v3
               with:
-                  node-version: '18'
+                  node-version: ${{ matrix.nodejs-version }}
             - name: Install dependencies
               run: npm install
             - name: Run unit tests
+              if: always()
               run: npm test     
+    code-coverage:
+     runs-on: ubuntu-latest
+     steps:
+        - uses: actions/checkout@v4
+        - uses: actions/setup-node@v4
+          with:
+            node-version: ${{ matrix.nodejs-version }}
+        - run: npm install
+        - continue-on-error: true
+          run: npm run coverage
+        - uses: actions/upload-artifact@v4
+          with:
+            name: Code-Coverage-Result
+            path: coverage
+            retention-days: 5
