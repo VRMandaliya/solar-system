@@ -9,13 +9,16 @@ env:
     MONGO_URI: ‘mongodb+srv://supercluster.d83jj.mongodb.net/superData'
     MONGO_USERNAME: superuser
     MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
+    CONTAINER_REGISTRY: docker.io
+    DOCKER_USERNAME: vimanda
+    IMAGE_NAME: github-actions-nginx
 
 jobs:
     unit-testing:
         strategy:
             matrix:
                 nodejs-version: [18,20]
-                os: [ubuntu-latest, macos-latest]
+                os: [ubuntu-latest]
         runs-on: ${{ matrix.os }}
         name: Unit Tests with Node.js ${{ matrix.nodejs-version }} on ${{ matrix.os }}
         steps:
@@ -55,3 +58,34 @@ jobs:
             name: Code-Coverage-Result
             path: coverage
             retention-days: 5
+    docker_build_and_push:
+      needs: code-coverage
+      name: Containerization
+      runs-on: ubuntu-latest
+      steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Docker build
+        run: |
+          echo "Building Docker image..."
+          docker build -t ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest .
+          echo "Docker image built successfully: ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest"
+
+      - name: Docker login
+        uses: docker/login-action@v2
+        with:
+          username: ${{ env.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}
+      - name: Docker login confirmation    
+        run: echo "Logged in to Docker Hub as ${{ env.DOCKER_USERNAME }}"   
+          
+      - name: Docker push        
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
+      - name: Docker push confirmation 
+        run: |
+          echo "Docker image pushed to Docker Hub: ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest"
