@@ -89,7 +89,7 @@ jobs:
              sleep 10
              docker ps -a
              docker logs solar 
-             wget -q -o /dev/null http://localhost:3000/love | grep live
+             curl -s http://localhost:3000/live | grep live
       - name: Docker push
         uses: docker/build-push-action@v5
         with:
