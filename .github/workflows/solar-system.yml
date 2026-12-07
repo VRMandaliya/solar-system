@@ -140,3 +140,19 @@ jobs:
               cat "$file"
               echo "--------------------------------"
             done
+        - name: create MongoDB secret
+          run: |
+            kubectl create secret generic mongo-secret \
+              --from-literal=MONGO_URI=${{ env.MONGO_URI }} \
+              --from-literal=MONGO_USERNAME=${{ env.MONGO_USERNAME }} \
+              --from-literal=MONGO_PASSWORD=${{ env.MONGO_PASSWORD }} \
+              -n ${{ vars.NAMESPACE }} || echo "Secret already exists, skipping creation."
+        
+        
+
+        - name: Deploy to Development Environment
+          run: |
+            kubectl apply -f kubernetes/development/*.yaml -n ${{ vars.NAMESPACE }}
+            echo "Waiting for deployment to stabilize..."
+            sleep 40
+            kubectl rollout status deployment/solar-system-deployment -n ${{ vars.NAMESPACE }}      
