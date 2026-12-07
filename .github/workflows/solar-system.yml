@@ -111,6 +111,6 @@ jobs:
             version: 'latest'
         - name: Fetch Kubernetes Cluster Details
           run: |
-            kubectl version --short -o yaml
+            kubectl version
             echo --------------------------------
             kubectl get nodes  
