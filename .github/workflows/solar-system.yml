@@ -97,3 +97,20 @@ jobs:
           file: ./Dockerfile    
           push: true
           tags: ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
+
+    dev-deploy:
+      needs: docker_build_and_push
+      name: Deploy to Development Environment
+      runs-on: ubuntu-latest
+      steps:
+        - name: checkout Repo
+          uses: actions/checkout@v4
+        - name: Install Kubectl
+          uses: azure/setup-kubectl@v3
+          with:
+            version: 'latest'
+        - name: Fetch Kubernetes Cluster Details
+          run: |
+            kubectl version --short -o yaml
+            echo --------------------------------
+            kubectl get nodes  
