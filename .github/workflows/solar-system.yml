@@ -162,7 +162,7 @@ jobs:
           run: |
             kubectl apply -f kubernetes/development/ -n ${{ vars.NAMESPACE }}
             echo "Waiting for deployment to stabilize..."
-            sleep 40
+            sleep 10
             kubectl rollout status deployment/solar-system -n ${{ vars.NAMESPACE }}
         - name: Set Deployment URL
           id: set-ingress-host        
@@ -182,4 +182,4 @@ jobs:
             echo "Running integration tests..."
             echo $URL
             echo "--------------------------------"
-            curl -s http://$URL/live -s -k | jq -r .status | grep -i live
+            curl -sSk https://$URL/live | jq -r .status | grep -i live
