@@ -38,6 +38,7 @@ jobs:
             - name: Run unit tests
               if: always()
               run: npm test     
+
     code-coverage:
      runs-on: ubuntu-latest
      steps:
@@ -58,6 +59,7 @@ jobs:
             name: Code-Coverage-Result
             path: coverage
             retention-days: 5
+
     docker_build_and_push:
       needs: code-coverage
       name: Containerization
@@ -99,6 +101,7 @@ jobs:
           tags: ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
 
     dev-deploy:
+      if: contains(github.ref, 'feature/')
       environment:
         name: Development
         url: https://${{ steps.set-ingress-host.outputs.APP_INGRESS_HOST }}
@@ -171,6 +174,7 @@ jobs:
             echo "APP_INGRESS_HOST=$(kubectl get ing -n ${{ vars.NAMESPACE }} -o jsonpath='{.items[0].spec.tls[0].hosts[0]}')" >> "$GITHUB_OUTPUT"
 
     dev-integration-testing:
+      if: contains(github.ref, 'feature/')
       needs: dev-deploy
       name: Development Integration Testing
       runs-on: ubuntu-latest
@@ -185,10 +189,11 @@ jobs:
             curl -sSk https://$URL/live | jq -r .status | grep -i live
 
     prod-deploy:
+          if: github.ref == 'refs/heads/main'
           environment:
             name: production
             url: https://${{ steps.set-ingress-host.outputs.APP_INGRESS_HOST }}
-          needs: dev-integration-testing
+          needs: docker_build_and_push
           name: Deploy to Production Environment
           runs-on: ubuntu-latest
           outputs:
@@ -257,6 +262,7 @@ jobs:
                 echo "APP_INGRESS_HOST=$(kubectl get ing -n ${{ vars.NAMESPACE }} -o jsonpath='{.items[0].spec.tls[0].hosts[0]}')" >> "$GITHUB_OUTPUT"
 
     Prod-integration-testing:
+      if: github.ref == 'refs/heads/main'
       needs: prod-deploy
       name: Production Integration Testing
       runs-on: ubuntu-latest
