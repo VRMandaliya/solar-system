@@ -103,8 +103,10 @@ jobs:
       name: Deploy to Development Environment
       runs-on: ubuntu-latest
       steps:
+
         - name: checkout Repo
           uses: actions/checkout@v4
+
         - name: Install Kubectl
           uses: azure/setup-kubectl@v3
           with:
@@ -132,6 +134,7 @@ jobs:
               REPLICAS: ${{ vars.REPLICAS }}
               K8S_IMAGE: ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
               INGRESS_IP: ${{ env.INGRESS_IP }}
+
         - name: Check Files after Token Replacement
           run: |
             echo "Files after token replacement:"
@@ -140,19 +143,19 @@ jobs:
               cat "$file"
               echo "--------------------------------"
             done
+
         - name: create MongoDB secret
           run: |
-            kubectl create secret generic mongo-secret \
+            kubectl create namespace ${{ vars.NAMESPACE }} || echo "Namespace already exists, skipping creation."
+            kubectl create secret generic mongo-db-creds \
               --from-literal=MONGO_URI=${{ env.MONGO_URI }} \
               --from-literal=MONGO_USERNAME=${{ env.MONGO_USERNAME }} \
               --from-literal=MONGO_PASSWORD=${{ env.MONGO_PASSWORD }} \
               -n ${{ vars.NAMESPACE }} || echo "Secret already exists, skipping creation."
-        
-        
 
         - name: Deploy to Development Environment
           run: |
-            kubectl apply -f kubernetes/development/*.yaml -n ${{ vars.NAMESPACE }}
+            kubectl apply -f kubernetes/development/ -n ${{ vars.NAMESPACE }}
             echo "Waiting for deployment to stabilize..."
             sleep 40
-            kubectl rollout status deployment/solar-system-deployment -n ${{ vars.NAMESPACE }}      
+            kubectl rollout status deployment/solar-system -n ${{ vars.NAMESPACE }}
