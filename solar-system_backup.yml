@@ -1,0 +1,99 @@
+name: Solar System Workflow
+on: 
+    workflow_dispatch:
+    push:
+        branches:
+            - main
+            - 'feature/*'    
+env:
+    MONGO_URI: 'mongodb+srv://supercluster.d83jj.mongodb.net/superData'
+    MONGO_USERNAME: superuser
+    MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
+    CONTAINER_REGISTRY: docker.io
+    DOCKER_USERNAME: vimanda
+    IMAGE_NAME: github-actions-solar-system
+
+jobs:
+    unit-testing:
+        strategy:
+            matrix:
+                nodejs-version: [18,20]
+                os: [ubuntu-latest]
+        runs-on: ${{ matrix.os }}
+        name: Unit Tests with Node.js ${{ matrix.nodejs-version }} on ${{ matrix.os }}
+        steps:
+            - name: Checkout code
+              uses: actions/checkout@v3
+            - name: Set up Node.js - ${{ matrix.nodejs-version }}
+              uses: actions/setup-node@v3
+              with:
+                  node-version: ${{ matrix.nodejs-version }}
+            - name: Cache Node.js modules
+              uses: actions/cache@v3
+              with:
+                path: ~/.npm
+                key: ${{ runner.os }}-node-${{ matrix.nodejs-version }}-${{ hashFiles('**/package-lock.json') }}      
+            - name: Install dependencies
+              run: npm install
+            - name: Run unit tests
+              if: always()
+              run: npm test     
+    code-coverage:
+     runs-on: ubuntu-latest
+     steps:
+        - uses: actions/checkout@v4
+        - uses: actions/setup-node@v4
+          with:
+            node-version: ${{ matrix.nodejs-version }}
+        - name: Cache Node.js modules
+          uses: actions/cache@v4
+          with:
+             path: node_modules
+             key: ${{ runner.os }}-node-${{ matrix.nodejs-version }}-${{ hashFiles('**/package-lock.json') }}     
+        - run: npm install
+        - continue-on-error: true
+          run: npm run coverage
+        - uses: actions/upload-artifact@v4
+          with:
+            name: Code-Coverage-Result
+            path: coverage
+            retention-days: 5
+    docker_build_and_push:
+      needs: code-coverage
+      name: Containerization
+      runs-on: ubuntu-latest
+      steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Log in to Docker Hub
+        uses: docker/login-action@v2
+        with:
+          username: ${{ env.DOCKER_USERNAME }}
+          password: ${{ secrets.DOCKER_PASSWORD }}    
+      - name: Docker build
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile
+          push: false
+          tags: ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
+      - name: Docker image testing
+        run: |
+             docker images
+             docker run --name solar -d  \
+              -p 3000:3000 \
+              -e MONGO_URI=${{ env.MONGO_URI }} \
+              -e MONGO_USERNAME=${{ env.MONGO_USERNAME }} \
+              -e MONGO_PASSWORD=${{ env.MONGO_PASSWORD }} \
+              ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
+             sleep 10
+             docker ps -a
+             docker logs solar 
+             curl -s http://localhost:3000/live | grep live
+      - name: Docker push
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          file: ./Dockerfile    
+          push: true
+          tags: ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
