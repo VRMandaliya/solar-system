@@ -170,9 +170,9 @@ jobs:
             echo "Setting deployment URL..."
             echo "APP_INGRESS_HOST=$(kubectl get ing -n ${{ vars.NAMESPACE }} -o jsonpath='{.items[0].spec.tls[0].hosts[0]}')" >> "$GITHUB_OUTPUT"
 
-    integration-testing:
+    dev-integration-testing:
       needs: dev-deploy
-      name: Integration Testing
+      name: Development Integration Testing
       runs-on: ubuntu-latest
       steps:
         - name: Run Integration Tests
@@ -183,3 +183,89 @@ jobs:
             echo $URL
             echo "--------------------------------"
             curl -sSk https://$URL/live | jq -r .status | grep -i live
+
+    prod-deploy:
+          environment:
+            name: production
+            url: https://${{ steps.set-ingress-host.outputs.APP_INGRESS_HOST }}
+          needs: dev-integration-testing
+          name: Deploy to Production Environment
+          runs-on: ubuntu-latest
+          outputs:
+            APP_INGRESS_URL: ${{ steps.set-ingress-host.outputs.APP_INGRESS_HOST }}
+          steps:
+
+            - name: checkout Repo
+              uses: actions/checkout@v4
+
+            - name: Install Kubectl
+              uses: azure/setup-kubectl@v3
+              with:
+                version: 'latest'
+            - name: Set Kubeconfig
+              uses: azure/k8s-set-context@v3
+              with:
+                method: kubeconfig
+                kubeconfig: ${{ secrets.KUBE_CONFIG }}
+            - name: Fetch Kubernetes Cluster Details and ingress IP
+              run: |
+                kubectl version
+                echo --------------------------------
+                kubectl get nodes  
+                echo "INGRESS_IP=$(kubectl get svc -n ingress-nginx ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}')" >> $GITHUB_ENV
+                          
+            - name: Replace Tokens in Deployment YAML
+              uses: cschleiden/replace-tokens@v1
+              with:
+                  tokenPrefix: '${'
+                  tokenSuffix: '}'
+                  files: '["kubernetes/staging/*.yaml"]'
+              env:
+                  NAMESPACE: ${{ vars.NAMESPACE }}
+                  REPLICAS: ${{ vars.REPLICAS }}
+                  K8S_IMAGE: ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
+                  INGRESS_IP: ${{ env.INGRESS_IP }}
+
+            - name: Check Files after Token Replacement
+              run: |
+                echo "Files after token replacement:"
+                for file in kubernetes/staging/*.yaml; do
+                  echo "Contents of $file:"
+                  cat "$file"
+                  echo "--------------------------------"
+                done
+
+            - name: create MongoDB secret
+              run: |
+                kubectl create namespace ${{ vars.NAMESPACE }} || echo "Namespace already exists, skipping creation."
+                kubectl create secret generic mongo-db-creds \
+                  --from-literal=MONGO_URI=${{ env.MONGO_URI }} \
+                  --from-literal=MONGO_USERNAME=${{ env.MONGO_USERNAME }} \
+                  --from-literal=MONGO_PASSWORD=${{ env.MONGO_PASSWORD }} \
+                  -n ${{ vars.NAMESPACE }} || echo "Secret already exists, skipping creation."
+
+            - name: Deploy to production Environment
+              run: |
+                kubectl apply -f kubernetes/staging/ -n ${{ vars.NAMESPACE }}
+                echo "Waiting for deployment to stabilize..."
+                sleep 10
+                kubectl rollout status deployment/solar-system -n ${{ vars.NAMESPACE }}
+            - name: Set Deployment URL
+              id: set-ingress-host        
+              run: |
+                echo "Setting deployment URL..."
+                echo "APP_INGRESS_HOST=$(kubectl get ing -n ${{ vars.NAMESPACE }} -o jsonpath='{.items[0].spec.tls[0].hosts[0]}')" >> "$GITHUB_OUTPUT"
+
+    Prod-integration-testing:
+      needs: prod-deploy
+      name: Production Integration Testing
+      runs-on: ubuntu-latest
+      steps:
+       - name: Run Integration Tests
+         env:
+            URL: ${{ needs.prod-deploy.outputs.APP_INGRESS_URL }}
+         run: |
+                echo "Running integration tests..."
+                echo $URL
+                echo "--------------------------------"
+                curl -sSk https://$URL/live | jq -r .status | grep -i live            
