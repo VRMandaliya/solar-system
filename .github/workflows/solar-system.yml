@@ -165,7 +165,7 @@ jobs:
           id: set-ingress-host        
           run: |
             echo "Setting deployment URL..."
-            echo "APP_INGRESS_HOST==$(kubectl get ing -n ${{ vars.NAMESPACE }} -o jsonpath='{.items[0].spec.tls[0].hosts[0]}')" >> "$GITHUB_OUTPUT"
+            echo "APP_INGRESS_HOST=$(kubectl get ing -n ${{ vars.NAMESPACE }} -o jsonpath='{.items[0].spec.tls[0].hosts[0]}')" >> "$GITHUB_OUTPUT"
 
     integration-testing:
       needs: dev-deploy
