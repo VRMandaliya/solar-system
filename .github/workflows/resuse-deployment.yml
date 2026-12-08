@@ -1,6 +1,10 @@
 name: Deployment Resusable workflow
 on:
   workflow_call:
+    secrets:
+        K8S_CONFIG:
+            required: true
+
 
 jobs:
   reuse-deploy:    
@@ -23,7 +27,7 @@ jobs:
         uses: azure/k8s-set-context@v3
         with:
           method: kubeconfig
-          kubeconfig: ${{ secrets.KUBE_CONFIG }}
+          kubeconfig: ${{ secrets.K8S_CONFIG }}
 
       - name: Fetch Kubernetes Cluster Details and ingress IP
         run: |

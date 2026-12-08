@@ -120,6 +120,8 @@ jobs:
     if: contains(github.ref, 'feature/')
     needs: docker_build_and_push
     uses: ./.github/workflows/resuse-deployment.yml
+    secrets:
+      K8S_CONFIG: ${{ secrets.KUBE_CONFIG }}
 
   dev-integration-testing:
     name: Development Integration Testing
@@ -141,6 +143,8 @@ jobs:
     if: github.ref == 'refs/heads/main'
     needs: docker_build_and_push
     uses: ./.github/workflows/resuse-deployment.yml
+    secrets:
+      K8S_CONFIG: ${{ secrets.KUBE_CONFIG }}
 
   prod-integration-testing:
     name: Production Integration Testing
