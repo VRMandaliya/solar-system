@@ -1,77 +1,90 @@
 name: Solar System Workflow
-on: 
-    workflow_dispatch:
-    push:
-        branches:
-            - main
-            - 'feature/*'    
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - 'feature/*'
+
 env:
-    MONGO_URI: 'mongodb+srv://supercluster.d83jj.mongodb.net/superData'
-    MONGO_USERNAME: superuser
-    MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
-    CONTAINER_REGISTRY: docker.io
-    DOCKER_USERNAME: vimanda
-    IMAGE_NAME: github-actions-solar-system
+  MONGO_URI: 'mongodb+srv://supercluster.d83jj.mongodb.net/superData'
+  MONGO_USERNAME: superuser
+  MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
+  CONTAINER_REGISTRY: docker.io
+  DOCKER_USERNAME: vimanda
+  IMAGE_NAME: github-actions-solar-system
 
 jobs:
-    unit-testing:
-        strategy:
-            matrix:
-                nodejs-version: [18,20]
-                os: [ubuntu-latest]
-        runs-on: ${{ matrix.os }}
-        name: Unit Tests with Node.js ${{ matrix.nodejs-version }} on ${{ matrix.os }}
-        steps:
-            - name: Checkout code
-              uses: actions/checkout@v3
-            - name: Set up Node.js - ${{ matrix.nodejs-version }}
-              uses: actions/setup-node@v3
-              with:
-                  node-version: ${{ matrix.nodejs-version }}
-            - name: Cache Node.js modules
-              uses: actions/cache@v3
-              with:
-                path: ~/.npm
-                key: ${{ runner.os }}-node-${{ matrix.nodejs-version }}-${{ hashFiles('**/package-lock.json') }}      
-            - name: Install dependencies
-              run: npm install
-            - name: Run unit tests
-              if: always()
-              run: npm test     
+  unit-testing:
+    name: Unit Tests with Node.js ${{ matrix.nodejs-version }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        nodejs-version: [18, 20]
+        os: [ubuntu-latest]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
 
-    code-coverage:
-     runs-on: ubuntu-latest
-     steps:
-        - uses: actions/checkout@v4
-        - uses: actions/setup-node@v4
-          with:
-            node-version: ${{ matrix.nodejs-version }}
-        - name: Cache Node.js modules
-          uses: actions/cache@v4
-          with:
-             path: node_modules
-             key: ${{ runner.os }}-node-${{ matrix.nodejs-version }}-${{ hashFiles('**/package-lock.json') }}     
-        - run: npm install
-        - continue-on-error: true
-          run: npm run coverage
-        - uses: actions/upload-artifact@v4
-          with:
-            name: Code-Coverage-Result
-            path: coverage
-            retention-days: 5
+      - name: Set up Node.js - ${{ matrix.nodejs-version }}
+        uses: actions/setup-node@v3
+        with:
+          node-version: ${{ matrix.nodejs-version }}
 
-    docker_build_and_push:
-      needs: code-coverage
-      name: Containerization
-      runs-on: ubuntu-latest
-      steps:
+      - name: Cache Node.js modules
+        uses: actions/cache@v3
+        with:
+          path: ~/.npm
+          key: ${{ runner.os }}-node-${{ matrix.nodejs-version }}-${{ hashFiles('**/package-lock.json') }}
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Run unit tests
+        if: always()
+        run: npm test
+
+  code-coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.nodejs-version }}
+
+      - name: Cache Node.js modules
+        uses: actions/cache@v4
+        with:
+          path: node_modules
+          key: ${{ runner.os }}-node-${{ matrix.nodejs-version }}-${{ hashFiles('**/package-lock.json') }}
+
+      - run: npm install
+
+      - continue-on-error: true
+        run: npm run coverage
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Code-Coverage-Result
+          path: coverage
+          retention-days: 5
+
+  docker_build_and_push:
+    name: Containerization
+    needs: code-coverage
+    runs-on: ubuntu-latest
+    steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+
       - name: Log in to Docker Hub
         uses: docker/login-action@v2
         with:
           username: ${{ env.DOCKER_USERNAME }}
-          password: ${{ secrets.DOCKER_PASSWORD }}    
+          password: ${{ secrets.DOCKER_PASSWORD }}
+
       - name: Docker build
         uses: docker/build-push-action@v5
         with:
@@ -79,199 +92,205 @@ jobs:
           file: ./Dockerfile
           push: false
           tags: ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
+
       - name: Docker image testing
         run: |
-             docker images
-             docker run --name solar -d  \
-              -p 3000:3000 \
-              -e MONGO_URI=${{ env.MONGO_URI }} \
-              -e MONGO_USERNAME=${{ env.MONGO_USERNAME }} \
-              -e MONGO_PASSWORD=${{ env.MONGO_PASSWORD }} \
-              ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
-             sleep 10
-             docker ps -a
-             docker logs solar 
-             curl -s http://localhost:3000/live | grep live
+          docker images
+          docker run --name solar -d \
+            -p 3000:3000 \
+            -e MONGO_URI=${{ env.MONGO_URI }} \
+            -e MONGO_USERNAME=${{ env.MONGO_USERNAME }} \
+            -e MONGO_PASSWORD=${{ env.MONGO_PASSWORD }} \
+            ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
+          sleep 10
+          docker ps -a
+          docker logs solar
+          curl -s http://localhost:3000/live | grep live
+
       - name: Docker push
         uses: docker/build-push-action@v5
         with:
           context: .
-          file: ./Dockerfile    
+          file: ./Dockerfile
           push: true
           tags: ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
 
-    dev-deploy:
-      if: contains(github.ref, 'feature/')
-      environment:
-        name: Development
-        url: https://${{ steps.set-ingress-host.outputs.APP_INGRESS_HOST }}
-      needs: docker_build_and_push
-      name: Deploy to Development Environment
-      runs-on: ubuntu-latest
-      outputs:
-        APP_INGRESS_URL: ${{ steps.set-ingress-host.outputs.APP_INGRESS_HOST }}
-      steps:
+  dev-deploy:
+    name: Deploy to Development Environment
+    if: contains(github.ref, 'feature/')
+    needs: docker_build_and_push
+    runs-on: ubuntu-latest
+    environment:
+      name: Development
+      url: https://${{ steps.set-ingress-host.outputs.APP_INGRESS_HOST }}
+    outputs:
+      APP_INGRESS_URL: ${{ steps.set-ingress-host.outputs.APP_INGRESS_HOST }}
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
 
-        - name: checkout Repo
-          uses: actions/checkout@v4
+      - name: Install Kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: 'latest'
 
-        - name: Install Kubectl
-          uses: azure/setup-kubectl@v3
-          with:
-            version: 'latest'
-        - name: Set Kubeconfig
-          uses: azure/k8s-set-context@v3
-          with:
-            method: kubeconfig
-            kubeconfig: ${{ secrets.KUBE_CONFIG }}
-        - name: Fetch Kubernetes Cluster Details and ingress IP
-          run: |
-            kubectl version
-            echo --------------------------------
-            kubectl get nodes  
-            echo "INGRESS_IP=$(kubectl get svc -n ingress-nginx ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}')" >> $GITHUB_ENV
-                      
-        - name: Replace Tokens in Deployment YAML
-          uses: cschleiden/replace-tokens@v1
-          with:
-              tokenPrefix: '${'
-              tokenSuffix: '}'
-              files: '["kubernetes/development/*.yaml"]'
-          env:
-              NAMESPACE: ${{ vars.NAMESPACE }}
-              REPLICAS: ${{ vars.REPLICAS }}
-              K8S_IMAGE: ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
-              INGRESS_IP: ${{ env.INGRESS_IP }}
+      - name: Set Kubeconfig
+        uses: azure/k8s-set-context@v3
+        with:
+          method: kubeconfig
+          kubeconfig: ${{ secrets.KUBE_CONFIG }}
 
-        - name: Check Files after Token Replacement
-          run: |
-            echo "Files after token replacement:"
-            for file in kubernetes/development/*.yaml; do
-              echo "Contents of $file:"
-              cat "$file"
-              echo "--------------------------------"
-            done
+      - name: Fetch Kubernetes Cluster Details and ingress IP
+        run: |
+          kubectl version
+          echo "--------------------------------"
+          kubectl get nodes
+          echo "INGRESS_IP=$(kubectl get svc -n ingress-nginx ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}')" >> "$GITHUB_ENV"
 
-        - name: create MongoDB secret
-          run: |
-            kubectl create namespace ${{ vars.NAMESPACE }} || echo "Namespace already exists, skipping creation."
-            kubectl create secret generic mongo-db-creds \
-              --from-literal=MONGO_URI=${{ env.MONGO_URI }} \
-              --from-literal=MONGO_USERNAME=${{ env.MONGO_USERNAME }} \
-              --from-literal=MONGO_PASSWORD=${{ env.MONGO_PASSWORD }} \
-              -n ${{ vars.NAMESPACE }} || echo "Secret already exists, skipping creation."
+      - name: Replace Tokens in Deployment YAML
+        uses: cschleiden/replace-tokens@v1
+        with:
+          tokenPrefix: '${'
+          tokenSuffix: '}'
+          files: '["kubernetes/development/*.yaml"]'
+        env:
+          NAMESPACE: ${{ vars.NAMESPACE }}
+          REPLICAS: ${{ vars.REPLICAS }}
+          K8S_IMAGE: ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
+          INGRESS_IP: ${{ env.INGRESS_IP }}
 
-        - name: Deploy to Development Environment
-          run: |
-            kubectl apply -f kubernetes/development/ -n ${{ vars.NAMESPACE }}
-            echo "Waiting for deployment to stabilize..."
-            sleep 10
-            kubectl rollout status deployment/solar-system -n ${{ vars.NAMESPACE }}
-        - name: Set Deployment URL
-          id: set-ingress-host        
-          run: |
-            echo "Setting deployment URL..."
-            echo "APP_INGRESS_HOST=$(kubectl get ing -n ${{ vars.NAMESPACE }} -o jsonpath='{.items[0].spec.tls[0].hosts[0]}')" >> "$GITHUB_OUTPUT"
-
-    dev-integration-testing:
-      if: contains(github.ref, 'feature/')
-      needs: dev-deploy
-      name: Development Integration Testing
-      runs-on: ubuntu-latest
-      steps:
-        - name: Run Integration Tests
-          env:
-            URL: ${{ needs.dev-deploy.outputs.APP_INGRESS_URL }}
-          run: |
-            echo "Running integration tests..."
-            echo $URL
+      - name: Check Files after Token Replacement
+        run: |
+          echo "Files after token replacement:"
+          for file in kubernetes/development/*.yaml; do
+            echo "Contents of $file:"
+            cat "$file"
             echo "--------------------------------"
-            curl -sSk https://$URL/live | jq -r .status | grep -i live
+          done
 
-    prod-deploy:
-          if: github.ref == 'refs/heads/main'
-          environment:
-            name: production
-            url: https://${{ steps.set-ingress-host.outputs.APP_INGRESS_HOST }}
-          needs: docker_build_and_push
-          name: Deploy to Production Environment
-          runs-on: ubuntu-latest
-          outputs:
-            APP_INGRESS_URL: ${{ steps.set-ingress-host.outputs.APP_INGRESS_HOST }}
-          steps:
+      - name: Create MongoDB secret
+        run: |
+          kubectl create namespace ${{ vars.NAMESPACE }} || echo "Namespace already exists, skipping creation."
+          kubectl create secret generic mongo-db-creds \
+            --from-literal=MONGO_URI=${{ env.MONGO_URI }} \
+            --from-literal=MONGO_USERNAME=${{ env.MONGO_USERNAME }} \
+            --from-literal=MONGO_PASSWORD=${{ env.MONGO_PASSWORD }} \
+            -n ${{ vars.NAMESPACE }} || echo "Secret already exists, skipping creation."
 
-            - name: checkout Repo
-              uses: actions/checkout@v4
+      - name: Deploy to Development Environment
+        run: |
+          kubectl apply -f kubernetes/development/ -n ${{ vars.NAMESPACE }}
+          echo "Waiting for deployment to stabilize..."
+          sleep 10
+          kubectl rollout status deployment/solar-system -n ${{ vars.NAMESPACE }}
 
-            - name: Install Kubectl
-              uses: azure/setup-kubectl@v3
-              with:
-                version: 'latest'
-            - name: Set Kubeconfig
-              uses: azure/k8s-set-context@v3
-              with:
-                method: kubeconfig
-                kubeconfig: ${{ secrets.KUBE_CONFIG }}
-            - name: Fetch Kubernetes Cluster Details and ingress IP
-              run: |
-                kubectl version
-                echo --------------------------------
-                kubectl get nodes  
-                echo "INGRESS_IP=$(kubectl get svc -n ingress-nginx ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}')" >> $GITHUB_ENV
-                          
-            - name: Replace Tokens in Deployment YAML
-              uses: cschleiden/replace-tokens@v1
-              with:
-                  tokenPrefix: '${'
-                  tokenSuffix: '}'
-                  files: '["kubernetes/staging/*.yaml"]'
-              env:
-                  NAMESPACE: ${{ vars.NAMESPACE }}
-                  REPLICAS: ${{ vars.REPLICAS }}
-                  K8S_IMAGE: ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
-                  INGRESS_IP: ${{ env.INGRESS_IP }}
+      - name: Set Deployment URL
+        id: set-ingress-host
+        run: |
+          echo "Setting deployment URL..."
+          echo "APP_INGRESS_HOST=$(kubectl get ing -n ${{ vars.NAMESPACE }} -o jsonpath='{.items[0].spec.tls[0].hosts[0]}')" >> "$GITHUB_OUTPUT"
 
-            - name: Check Files after Token Replacement
-              run: |
-                echo "Files after token replacement:"
-                for file in kubernetes/staging/*.yaml; do
-                  echo "Contents of $file:"
-                  cat "$file"
-                  echo "--------------------------------"
-                done
+  dev-integration-testing:
+    name: Development Integration Testing
+    if: contains(github.ref, 'feature/')
+    needs: dev-deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run Integration Tests
+        env:
+          URL: ${{ needs.dev-deploy.outputs.APP_INGRESS_URL }}
+        run: |
+          echo "Running integration tests..."
+          echo "$URL"
+          echo "--------------------------------"
+          curl -sSk "https://$URL/live" | jq -r .status | grep -i live
 
-            - name: create MongoDB secret
-              run: |
-                kubectl create namespace ${{ vars.NAMESPACE }} || echo "Namespace already exists, skipping creation."
-                kubectl create secret generic mongo-db-creds \
-                  --from-literal=MONGO_URI=${{ env.MONGO_URI }} \
-                  --from-literal=MONGO_USERNAME=${{ env.MONGO_USERNAME }} \
-                  --from-literal=MONGO_PASSWORD=${{ env.MONGO_PASSWORD }} \
-                  -n ${{ vars.NAMESPACE }} || echo "Secret already exists, skipping creation."
+  prod-deploy:
+    name: Deploy to Production Environment
+    if: github.ref == 'refs/heads/main'
+    needs: docker_build_and_push
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://${{ steps.set-ingress-host.outputs.APP_INGRESS_HOST }}
+    outputs:
+      APP_INGRESS_URL: ${{ steps.set-ingress-host.outputs.APP_INGRESS_HOST }}
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
 
-            - name: Deploy to production Environment
-              run: |
-                kubectl apply -f kubernetes/staging/ -n ${{ vars.NAMESPACE }}
-                echo "Waiting for deployment to stabilize..."
-                sleep 10
-                kubectl rollout status deployment/solar-system -n ${{ vars.NAMESPACE }}
-            - name: Set Deployment URL
-              id: set-ingress-host        
-              run: |
-                echo "Setting deployment URL..."
-                echo "APP_INGRESS_HOST=$(kubectl get ing -n ${{ vars.NAMESPACE }} -o jsonpath='{.items[0].spec.tls[0].hosts[0]}')" >> "$GITHUB_OUTPUT"
+      - name: Install Kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: 'latest'
 
-    Prod-integration-testing:
-      if: github.ref == 'refs/heads/main'
-      needs: prod-deploy
-      name: Production Integration Testing
-      runs-on: ubuntu-latest
-      steps:
-       - name: Run Integration Tests
-         env:
-            URL: ${{ needs.prod-deploy.outputs.APP_INGRESS_URL }}
-         run: |
-                echo "Running integration tests..."
-                echo $URL
-                echo "--------------------------------"
-                curl -sSk https://$URL/live | jq -r .status | grep -i live            
+      - name: Set Kubeconfig
+        uses: azure/k8s-set-context@v3
+        with:
+          method: kubeconfig
+          kubeconfig: ${{ secrets.KUBE_CONFIG }}
+
+      - name: Fetch Kubernetes Cluster Details and ingress IP
+        run: |
+          kubectl version
+          echo "--------------------------------"
+          kubectl get nodes
+          echo "INGRESS_IP=$(kubectl get svc -n ingress-nginx ingress-nginx-controller -o jsonpath='{.status.loadBalancer.ingress[0].ip}')" >> "$GITHUB_ENV"
+
+      - name: Replace Tokens in Deployment YAML
+        uses: cschleiden/replace-tokens@v1
+        with:
+          tokenPrefix: '${'
+          tokenSuffix: '}'
+          files: '["kubernetes/staging/*.yaml"]'
+        env:
+          NAMESPACE: ${{ vars.NAMESPACE }}
+          REPLICAS: ${{ vars.REPLICAS }}
+          K8S_IMAGE: ${{ env.CONTAINER_REGISTRY }}/${{ env.DOCKER_USERNAME }}/${{ env.IMAGE_NAME }}:latest
+          INGRESS_IP: ${{ env.INGRESS_IP }}
+
+      - name: Check Files after Token Replacement
+        run: |
+          echo "Files after token replacement:"
+          for file in kubernetes/staging/*.yaml; do
+            echo "Contents of $file:"
+            cat "$file"
+            echo "--------------------------------"
+          done
+
+      - name: Create MongoDB secret
+        run: |
+          kubectl create namespace ${{ vars.NAMESPACE }} || echo "Namespace already exists, skipping creation."
+          kubectl create secret generic mongo-db-creds \
+            --from-literal=MONGO_URI=${{ env.MONGO_URI }} \
+            --from-literal=MONGO_USERNAME=${{ env.MONGO_USERNAME }} \
+            --from-literal=MONGO_PASSWORD=${{ env.MONGO_PASSWORD }} \
+            -n ${{ vars.NAMESPACE }} || echo "Secret already exists, skipping creation."
+
+      - name: Deploy to Production Environment
+        run: |
+          kubectl apply -f kubernetes/staging/ -n ${{ vars.NAMESPACE }}
+          echo "Waiting for deployment to stabilize..."
+          sleep 10
+          kubectl rollout status deployment/solar-system -n ${{ vars.NAMESPACE }}
+
+      - name: Set Deployment URL
+        id: set-ingress-host
+        run: |
+          echo "Setting deployment URL..."
+          echo "APP_INGRESS_HOST=$(kubectl get ing -n ${{ vars.NAMESPACE }} -o jsonpath='{.items[0].spec.tls[0].hosts[0]}')" >> "$GITHUB_OUTPUT"
+
+  prod-integration-testing:
+    name: Production Integration Testing
+    if: github.ref == 'refs/heads/main'
+    needs: prod-deploy
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run Integration Tests
+        env:
+          URL: ${{ needs.prod-deploy.outputs.APP_INGRESS_URL }}
+        run: |
+          echo "Running integration tests..."
+          echo "$URL"
+          echo "--------------------------------"
+          curl -sSk "https://$URL/live" | jq -r .status | grep -i live
