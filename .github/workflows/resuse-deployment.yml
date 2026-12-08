@@ -2,9 +2,21 @@ name: Deployment Resusable workflow
 on:
   workflow_call:
     secrets:
-        K8S_CONFIG:
-            required: true
+      K8S_CONFIG:
+        required: true
+      MONGO_PASSWORD:
+        required: true
+    outputs:
+      APP_INGRESS_URL:
+        description: "Deployed ingress host"
+        value: ${{ jobs.reuse-deploy.outputs.APP_INGRESS_URL }}
 
+env:
+  MONGO_URI: 'mongodb+srv://supercluster.d83jj.mongodb.net/superData'
+  MONGO_USERNAME: superuser
+  CONTAINER_REGISTRY: docker.io
+  DOCKER_USERNAME: vimanda
+  IMAGE_NAME: github-actions-solar-system
 
 jobs:
   reuse-deploy:    
@@ -63,7 +75,7 @@ jobs:
           kubectl create secret generic mongo-db-creds \
             --from-literal=MONGO_URI=${{ env.MONGO_URI }} \
             --from-literal=MONGO_USERNAME=${{ env.MONGO_USERNAME }} \
-            --from-literal=MONGO_PASSWORD=${{ env.MONGO_PASSWORD }} \
+            --from-literal=MONGO_PASSWORD=${{ secrets.MONGO_PASSWORD }} \
             -n ${{ vars.NAMESPACE }} || echo "Secret already exists, skipping creation."
 
       - name: Deploy to Development Environment

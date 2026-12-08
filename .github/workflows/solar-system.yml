@@ -122,6 +122,7 @@ jobs:
     uses: ./.github/workflows/resuse-deployment.yml
     secrets:
       K8S_CONFIG: ${{ secrets.KUBE_CONFIG }}
+      MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
 
   dev-integration-testing:
     name: Development Integration Testing
@@ -145,6 +146,7 @@ jobs:
     uses: ./.github/workflows/resuse-deployment.yml
     secrets:
       K8S_CONFIG: ${{ secrets.KUBE_CONFIG }}
+      MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
 
   prod-integration-testing:
     name: Production Integration Testing
