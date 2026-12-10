@@ -123,6 +123,9 @@ jobs:
     secrets:
       K8S_CONFIG: ${{ secrets.KUBE_CONFIG }}
       MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
+    with:
+      MONGO_URI: ${{ vars.MONGO_URI }}
+      MONGO_USERNAME: ${{ vars.MONGO_USERNAME }}  
 
   dev-integration-testing:
     name: Development Integration Testing
@@ -147,6 +150,9 @@ jobs:
     secrets:
       K8S_CONFIG: ${{ secrets.KUBE_CONFIG }}
       MONGO_PASSWORD: ${{ secrets.MONGO_PASSWORD }}
+    with:
+      MONGO_URI: ${{ vars.MONGO_URI }}
+      MONGO_USERNAME: ${{ vars.MONGO_USERNAME }}  
 
   prod-integration-testing:
     name: Production Integration Testing

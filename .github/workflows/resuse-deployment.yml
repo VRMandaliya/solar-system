@@ -1,6 +1,13 @@
 name: Deployment Resusable workflow
 on:
   workflow_call:
+    inputs:
+      MONGO_URI:
+        required: true
+        type: string
+      MONGO_USERNAME:
+        required: true
+        type: string  
     secrets:
       K8S_CONFIG:
         required: true
@@ -73,8 +80,8 @@ jobs:
         run: |
           kubectl create namespace ${{ vars.NAMESPACE }} || echo "Namespace already exists, skipping creation."
           kubectl create secret generic mongo-db-creds \
-            --from-literal=MONGO_URI=${{ env.MONGO_URI }} \
-            --from-literal=MONGO_USERNAME=${{ env.MONGO_USERNAME }} \
+            --from-literal=MONGO_URI=${{ inputs.MONGO_URI }} \
+            --from-literal=MONGO_USERNAME=${{ inputs.MONGO_USERNAME }} \
             --from-literal=MONGO_PASSWORD=${{ secrets.MONGO_PASSWORD }} \
             -n ${{ vars.NAMESPACE }} || echo "Secret already exists, skipping creation."
 
