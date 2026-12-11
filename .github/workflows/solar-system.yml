@@ -90,13 +90,12 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: Mocha-Test-Results
-          path: coverage
       - name: Merge Test Reports
         run: |
-          mkdir -p Reports-{{github.sha}}
-          cp -r cobertura-coverage.xml Reports-{{github.sha}}/
-          cp -r test-results.xml Reports-{{github.sha}}/
-          ls -ltr Reports-{{github.sha}}/
+          mkdir -p Reports-${GITHUB_SHA}
+          cp -r cobertura-coverage.xml Reports-${GITHUB_SHA}/
+          cp -r test-results.xml Reports-${GITHUB_SHA}/
+          ls -ltr Reports-${GITHUB_SHA}/
       - name: upload to Linode Object Storage
         run: echo "Reports uploaded to Linode Object Storage"
           
