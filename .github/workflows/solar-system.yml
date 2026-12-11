@@ -101,7 +101,11 @@ jobs:
         with:
           token: ${{ secrets.LINODE_CLI_TOKEN }}
           optional-deps: true
-      - run: linode-cli obj put Reports-${GITHUB_SHA} --bucket vimanda-personal --region in-maa-5 --recursive    
+      - name: Upload reports
+        run: linode-cli obj put "Reports-${GITHUB_SHA}" --bucket vimanda-personal --region in-maa-5 --recursive
+        env:
+          LINODE_CLI_OBJ_ACCESS_KEY: ${{ secrets.LINODE_CLI_OBJ_ACCESS_KEY }}
+          LINODE_CLI_OBJ_SECRET_KEY: ${{ secrets.LINODE_CLI_OBJ_SECRET_KEY }}
         
           
   docker_build_and_push:
