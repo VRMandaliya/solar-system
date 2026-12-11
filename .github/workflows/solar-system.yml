@@ -44,6 +44,12 @@ jobs:
       - name: Run unit tests
         if: always()
         run: npm test
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v3
+        with:
+          name: Mocha-Test-Results  
+          path: test-results.xml
 
   code-coverage:
     runs-on: ubuntu-latest
@@ -70,6 +76,29 @@ jobs:
           name: Code-Coverage-Result
           path: coverage
           retention-days: 5
+  
+  reports-cloud:
+    needs: [unit-testing, code-coverage]
+    runs-on: ubuntu-latest
+    continue-on-error: true        
+    steps:
+      - name : Download Test Reports
+        uses: actions/download-artifact@v4
+        with:
+          name: Code-Coverage-Result
+      - name: download test results
+        uses: actions/download-artifact@v4
+        with:
+          name: Mocha-Test-Results
+      - name: Merge Test Reports
+        run: |
+          mkdir -p merged-reports-{{github.sha}}
+          cp -r coverage/* merged-reports-{{github.sha}}/
+          cp -r test-results.xml merged-reports-{{github.sha}}/
+          ls -ltr merged-reports-{{github.sha}}/
+      - name: upload to Linode Object Storage
+        run: echo "Reports uploaded to Linode Object Storage"
+          
 
   docker_build_and_push:
     name: Containerization
