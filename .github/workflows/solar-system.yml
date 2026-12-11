@@ -96,6 +96,7 @@ jobs:
           cp -r cobertura-coverage.xml Reports-${GITHUB_SHA}/
           cp -r test-results.xml Reports-${GITHUB_SHA}/
           ls -ltr Reports-${GITHUB_SHA}/
+          tar -czf "Reports-${GITHUB_SHA}.tar.gz" "Reports-${GITHUB_SHA}"
       - name: Set up Linode CLI
         uses: linode/action-linode-cli@v1
         with:
