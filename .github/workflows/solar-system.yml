@@ -104,7 +104,7 @@ jobs:
           token: ${{ secrets.LINODE_CLI_TOKEN }}
           optional-deps: true
       - name: Upload reports
-        run: linode-cli obj put Reports-${GITHUB_SHA} vimanda-personal --cluster in-maa-5
+        run: linode-cli obj put Reports-${GITHUB_SHA}.tar.gz vimanda-personal --cluster in-maa-5
         env:
           LINODE_CLI_OBJ_ACCESS_KEY: ${{ secrets.LINODE_CLI_OBJ_ACCESS_KEY }}
           LINODE_CLI_OBJ_SECRET_KEY: ${{ secrets.LINODE_CLI_OBJ_SECRET_KEY }}
