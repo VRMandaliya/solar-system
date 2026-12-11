@@ -93,10 +93,10 @@ jobs:
           path: coverage
       - name: Merge Test Reports
         run: |
-          mkdir -p merged-reports-{{github.sha}}
-          cp -r coverage/* merged-reports-{{github.sha}}/
-          cp -r test-results.xml merged-reports-{{github.sha}}/
-          ls -ltr merged-reports-{{github.sha}}/
+          mkdir -p Reports-{{github.sha}}
+          cp -r cobertura-coverage.xml Reports-{{github.sha}}/
+          cp -r test-results.xml Reports-{{github.sha}}/
+          ls -ltr Reports-{{github.sha}}/
       - name: upload to Linode Object Storage
         run: echo "Reports uploaded to Linode Object Storage"
           
