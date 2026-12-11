@@ -97,9 +97,12 @@ jobs:
           cp -r test-results.xml Reports-${GITHUB_SHA}/
           ls -ltr Reports-${GITHUB_SHA}/
       - name: upload to Linode Object Storage
-        run: echo "Reports uploaded to Linode Object Storage"
+        uses: brendon1555/setup-linode-cli@master
+        with:
+          LINODE_CLI_TOKEN: ${{ secrets.LINODE_CLI_TOKEN }}
+      - run: linode-cli obj put Reports-${GITHUB_SHA} --bucket vimanda-personal --region in-maa-5 --recursive    
+        
           
-
   docker_build_and_push:
     name: Containerization
     needs: code-coverage
