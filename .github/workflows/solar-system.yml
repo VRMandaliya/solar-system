@@ -97,13 +97,14 @@ jobs:
           cp -r test-results.xml Reports-${GITHUB_SHA}/
           ls -ltr Reports-${GITHUB_SHA}/
           tar -czf "Reports-${GITHUB_SHA}.tar.gz" "Reports-${GITHUB_SHA}"
+          ls -ltr Reports-${GITHUB_SHA}.tar.gz
       - name: Set up Linode CLI
         uses: linode/action-linode-cli@v1
         with:
           token: ${{ secrets.LINODE_CLI_TOKEN }}
           optional-deps: true
       - name: Upload reports
-        run: linode-cli obj put "Reports-${GITHUB_SHA}" vimanda-personal --cluster in-maa-5
+        run: linode-cli obj put Reports-${GITHUB_SHA} vimanda-personal --cluster in-maa-5
         env:
           LINODE_CLI_OBJ_ACCESS_KEY: ${{ secrets.LINODE_CLI_OBJ_ACCESS_KEY }}
           LINODE_CLI_OBJ_SECRET_KEY: ${{ secrets.LINODE_CLI_OBJ_SECRET_KEY }}
