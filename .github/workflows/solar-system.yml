@@ -90,6 +90,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: Mocha-Test-Results
+          path: coverage
       - name: Merge Test Reports
         run: |
           mkdir -p merged-reports-{{github.sha}}
