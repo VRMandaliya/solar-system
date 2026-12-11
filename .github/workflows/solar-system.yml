@@ -96,10 +96,11 @@ jobs:
           cp -r cobertura-coverage.xml Reports-${GITHUB_SHA}/
           cp -r test-results.xml Reports-${GITHUB_SHA}/
           ls -ltr Reports-${GITHUB_SHA}/
-      - name: upload to Linode Object Storage
-        uses: brendon1555/setup-linode-cli@master
+      - name: Set up Linode CLI
+        uses: linode/action-linode-cli@v1
         with:
-          LINODE_CLI_TOKEN: ${{ secrets.LINODE_CLI_TOKEN }}
+          token: ${{ secrets.LINODE_CLI_TOKEN }}
+          optional-deps: true
       - run: linode-cli obj put Reports-${GITHUB_SHA} --bucket vimanda-personal --region in-maa-5 --recursive    
         
           
