@@ -32,14 +32,10 @@ jobs:
         with:
           node-version: ${{ matrix.nodejs-version }}
 
-      - name: Cache Node.js modules
-        uses: actions/cache@v3
+      - name: Run NPM Custom Action
+        uses: ./.github/custom-actions/npm-action
         with:
-          path: ~/.npm
-          key: ${{ runner.os }}-node-${{ matrix.nodejs-version }}-${{ hashFiles('**/package-lock.json') }}
-
-      - name: Install dependencies
-        run: npm install
+          path-of-folder: .
 
       - name: Run unit tests
         if: always()
@@ -60,13 +56,10 @@ jobs:
         with:
           node-version: ${{ matrix.nodejs-version }}
 
-      - name: Cache Node.js modules
-        uses: actions/cache@v4
+      - name: Run NPM Custom Action
+        uses: ./.github/custom-actions/npm-action
         with:
-          path: node_modules
-          key: ${{ runner.os }}-node-${{ matrix.nodejs-version }}-${{ hashFiles('**/package-lock.json') }}
-
-      - run: npm install
+          path-of-folder: .
 
       - continue-on-error: true
         run: npm run coverage
