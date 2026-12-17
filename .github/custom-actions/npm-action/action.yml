@@ -1,0 +1,18 @@
+name: "NPM Custom Action"
+description: "A custom action to run npm commands"
+inputs:
+  path-of-folder:
+    description: "Path of the folder to run npm commands"
+    required: true
+runs: 
+  using: "composite"
+  steps:
+    - name: Cache Node.js modules
+      uses: actions/cache@v3
+      with:
+          path: ${{ inputs.path-of-folder }}/node_modules
+          key: ${{ runner.os }}-node-${{ matrix.nodejs-version }}-${{ hashFiles('**/package-lock.json') }}
+
+    - name: Install dependencies
+      run: npm install
+      shell: bash

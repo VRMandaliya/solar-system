@@ -1,0 +1,13 @@
+name: Testing Self Hosted Runner
+on:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: [self-hosted, Linux, prod]
+    steps:
+      - name: Echo Content
+        run: |
+            echo "Hello from self-hosted runner!"
+            hostnamectl
+            sleep 20    
