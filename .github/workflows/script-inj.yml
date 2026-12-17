@@ -8,16 +8,15 @@ jobs:
         steps:
          - uses: actions/checkout@v3
          - name: Add a label to the issue
+           env:
+             ISSUE_TITLE: ${{ github.event.issue.title }}
+             LINODE_API_TOKEN: ${{ secrets.LINODE_API_TOKEN }}
            run: |
-             issue_title="$ISSUE_TITLE"
-             if [[ "${issue_title,,}" == *"bug"* ]]; then
+             issue_title="${{github.event.issue.title}}"
+              if [[ "$issue_title" == *"bug"* ]]; then
                echo "Issue is about bug"
                echo "Assigning a Label - BUG"
              else
                echo "Issue is not about bug"
                echo "Assigning a Label - FEATURE"
              fi
-           env:
-             ISSUE_TITLE: ${{ github.event.issue.title }}
-             LINODE_API_TOKEN: ${{ secrets.LINODE_API_TOKEN }}
-                    
