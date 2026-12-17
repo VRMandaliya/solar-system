@@ -10,7 +10,7 @@ jobs:
          - name: Add a label to the issue
            env:
              ISSUE_TITLE: ${{ github.event.issue.title }}
-             LINODE_API_TOKEN: ${{ secrets.LINODE_API_TOKEN }}
+             LINODE_CLI_TOKEN: ${{ secrets.LINODE_CLI_TOKEN }}
            run: |
              issue_title="${{github.event.issue.title}}"
               if [[ "$issue_title" == *"bug"* ]]; then
@@ -19,4 +19,9 @@ jobs:
              else
                echo "Issue is not about bug"
                echo "Assigning a Label - FEATURE"
+             fi
+             if [[ -n "$LINODE_CLI_TOKEN" ]]; then
+                echo "LINODE_CLI_TOKEN is available"
+             else
+                echo "LINODE_CLI_TOKEN is missing"
              fi
