@@ -10,4 +10,4 @@ jobs:
         run: |
             echo "Hello from self-hosted runner!"
             hostnamectl
-            sleep 500 
+            sleep 20
